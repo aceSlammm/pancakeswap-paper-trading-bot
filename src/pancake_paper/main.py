@@ -4,13 +4,16 @@ from fastapi import FastAPI, HTTPException
 
 from .config import DATABASE_PATH
 from .db import connect
+from .market import MarketDataError, fetch_cake_usdt_price
 from .paper_broker import run_backtest
 from .schemas import BacktestRequest, PaperTradeRequest
+from .strategy import crossover_signal
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     app.state.db = connect(DATABASE_PATH)
+    app.state.live_prices = []
     yield
     app.state.db.close()
 
@@ -21,6 +24,37 @@ app = FastAPI(title="PancakeSwap Paper-Trading Bot", lifespan=lifespan)
 @app.get("/health")
 def health():
     return {"status": "ok", "mode": "paper-trading"}
+
+
+@app.get("/market/cake-usdt")
+def cake_usdt_market():
+    try:
+        return fetch_cake_usdt_price()
+    except MarketDataError as error:
+        raise HTTPException(status_code=502, detail=str(error)) from error
+
+
+@app.post("/market/cake-usdt/sample")
+def add_live_price_sample():
+    try:
+        market = fetch_cake_usdt_price()
+    except MarketDataError as error:
+        raise HTTPException(status_code=502, detail=str(error)) from error
+
+    app.state.live_prices.append(market["price_usd"])
+    app.state.live_prices[:] = app.state.live_prices[-500:] 
+
+    signal = 0
+    if len(app.state.live_prices) >= 4:
+        signals = crossover_signal(app.state.live_prices, fast_window=2, slow_window=4)
+        signal = signals[-1]
+
+    return {
+        "market": market,
+        "sample_count": len(app.state.live_prices),
+        "latest_signal": signal,
+        "signal_name": {1: "BUY", -1: "SELL", 0: "HOLD"}[signal],
+    }
 
 
 @app.post("/backtests/run")
