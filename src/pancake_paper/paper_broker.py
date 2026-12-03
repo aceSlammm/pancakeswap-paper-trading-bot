@@ -17,7 +17,8 @@ class PaperBroker:
         fee_multiplier = 1 + self.fee_bps / 10_000
 
         if quantity is None:
-            quantity = self.cash / (executed_price * fee_multiplier)
+            # Leave a tiny rounding margin for floating-point arithmetic.
+            quantity = self.cash / (executed_price * fee_multiplier) * (1 - 1e-12)
 
         gross = quantity * executed_price
         fee = gross * self.fee_bps / 10_000
