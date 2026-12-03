@@ -5,7 +5,7 @@ from pancake_paper.strategy import crossover_signal
 
 
 def test_crossover_signal():
-    signals = crossover_signal([100, 102, 101, 105, 108, 107, 112, 115, 113, 118], 2, 4)
+    signals = crossover_signal([100, 102, 104, 103, 101, 99, 98, 96, 97, 99], 2, 4)
     assert 1 in signals
     assert -1 in signals
 

@@ -1,3 +1,6 @@
+import math
+
+
 def moving_average(values: list[float], window: int) -> list[float]:
     if window > len(values):
         raise ValueError("window cannot be larger than the price list")
@@ -20,10 +23,11 @@ def crossover_signal(prices: list[float], fast_window: int = 2, slow_window: int
     signals = [0] * len(prices)
 
     for index in range(1, len(prices)):
-        if fast[index - 1] != fast[index - 1] or slow[index - 1] != slow[index - 1]:
+        previous_valid = math.isfinite(fast[index - 1]) and math.isfinite(slow[index - 1])
+        current_valid = math.isfinite(fast[index]) and math.isfinite(slow[index])
+        if not previous_valid or not current_valid:
             continue
-        if fast[index - 1] != fast[index - 1] or slow[index - 1] != slow[index - 1]:
-            continue
+
         previous = fast[index - 1] - slow[index - 1]
         current = fast[index] - slow[index]
 
